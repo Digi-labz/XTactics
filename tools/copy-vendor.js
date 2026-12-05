@@ -4,7 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const files = [
-  ['node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'www/vendor/supabase.js'],
   ['node_modules/qrcode-generator/dist/qrcode.js', 'www/vendor/qrcode.js']
 ];
 for (const [from, to] of files) {

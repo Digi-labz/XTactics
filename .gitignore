@@ -8,4 +8,5 @@ src-tauri/target/
 versions/
 _shots/
 _asset_previews/
+appstudio.json
 *.log
