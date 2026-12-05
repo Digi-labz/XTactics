@@ -282,6 +282,7 @@ function pinPopup(pin, marker) {
   }
   if (window.Compass) {
     actions.appendChild(iconBtn('map', 'Compass', pin.isLoc ? 'xt-accent' : '', () => {
+      if (typeof requestIosCompassPermission === 'function') requestIosCompassPermission();
       map.closePopup();
       Compass.setTarget(pin.lat, pin.lng, pin.isLoc ? (pin.owner || pin.name) : (pin.ev ? pin.ev.title : pin.name), pin.uid);
       openCompass();
