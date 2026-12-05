@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!--
+  XTactics optional link page.
+  Why: Android's Messages app does not make xtactics:// links tappable. If you host this one file on any
+  https site (GitHub Pages, Firebase Hosting, Netlify...), put its address in XTactics > Settings > "Link page",
+  and shared links become https://your.site/xt/#XT1z... which ARE tappable. The code after # never reaches
+  the server (browsers don't send the #part), so the page host can't see what you shared.
+  The page: decodes the code locally, shows what is in it with Google Maps links (works for people without
+  the app), and has an "Open in XTactics" button.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>XTactics link</title>
+<style>
+  body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: #0b1118; color: #e6edf3; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 18px 40px; }
+  h1 { font: 700 22px ui-monospace, monospace; letter-spacing: .12em; color: #8fd14f; margin: 0 0 4px; }
+  .sub { color: #8b98a5; margin: 0 0 20px; }
+  .btn { display: block; text-align: center; padding: 14px; border-radius: 12px; font-weight: 700; text-decoration: none;
+         margin: 10px 0; border: 0; width: 100%; font-size: 16px; cursor: pointer; }
+  .go { background: #8fd14f; color: #0b1118; }
+  .ghost { background: #17212c; color: #e6edf3; border: 1px solid #2a3846; }
+  .card { background: #121b25; border: 1px solid #22303d; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .card b { display: block; }
+  .card a { color: #7cc4ff; }
+  .ev { border-color: #f59e0b; }
+  .muted { color: #8b98a5; font-size: 14px; }
+  #err { color: #fca5a5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>XTACTICS</h1>
+  <p class="sub" id="who">Shared map items</p>
+  <a class="btn go" id="open" href="#">Open in XTactics</a>
+  <button class="btn ghost" id="copy">Copy code (then Menu &gt; Paste link in the app)</button>
+  <div id="list"></div>
+  <p class="muted">No app? The map links above open in Google Maps. To install XTactics, ask the person who sent this.</p>
+  <p id="err"></p>
+</main>
+<script>
+'use strict';
+const RE = /XT1[zj][A-Za-z0-9_-]{8,}/;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const maps = (a, o) => 'https://www.google.com/maps?q=' + a + ',' + o + '&z=17';
+function b64(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '=';
+  const bin = atob(str), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function decode(tok) {
+  let bytes = b64(tok.slice(4));
+  if (tok[3] === 'z') bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+(async () => {
+  const m = (location.hash + location.search).match(RE);
+  if (!m) { document.getElementById('err').textContent = 'This link has no XTactics code in it.'; return; }
+  const tok = m[0];
+  document.getElementById('open').href = 'intent://o?d=' + tok + '#Intent;scheme=xtactics;package=com.jordan.xtactics;end';
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText('xtactics://o?d=' + tok); document.getElementById('copy').textContent = 'Copied'; }
+    catch (e) { prompt('Copy this:', 'xtactics://o?d=' + tok); }
+  };
+  try {
+    const pl = await decode(tok);
+    const f = pl.f || {};
+    const name = f.c ? f.c + ' (' + f.n + ')' : (f.n || 'Someone');
+    const L = document.getElementById('list'); let h = '';
+    if (pl.k === 'resp') {
+      document.getElementById('who').textContent = name + ' replied to an event';
+      h += '<div class="card"><b>RSVP reply</b><span class="muted">Open it in XTactics to add it to your event.</span></div>';
+    } else {
+      document.getElementById('who').textContent = 'From ' + name;
+      (pl.P || []).forEach(p => {
+        if (p.e) {
+          const when = p.e.at ? new Date(p.e.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+          h += '<div class="card ev"><b>&#9888; ' + esc(p.e.ti || p.n) + '</b>' + (when ? esc(when) + '<br>' : '') +
+               (p.e.de ? esc(p.e.de) + '<br>' : '') + '<a href="' + maps(p.a, p.o) + '">Open map</a></div>';
+        } else {
+          h += '<div class="card"><b>' + esc(p.n || 'Pin') + '</b><a href="' + maps(p.a, p.o) + '">' + p.a.toFixed(5) + ', ' + p.o.toFixed(5) + '</a></div>';
+        }
+      });
+      if (pl.loc) h += '<div class="card"><b>Live position</b><a href="' + maps(pl.loc.a, pl.loc.o) + '">Open map</a> <span class="muted">' +
+                       esc(new Date(pl.loc.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</span></div>';
+      const nl = (pl.L || []).length, nt = (pl.T || []).length;
+      if (nl || nt) h += '<div class="card"><b>' + [nl && nl + ' line(s)/route(s)', nt && nt + ' GPS track(s)'].filter(Boolean).join(', ') + '</b><span class="muted">View these in XTactics.</span></div>';
+    }
+    L.innerHTML = h;
+  } catch (e) { document.getElementById('err').textContent = 'Could not read this code (' + e.message + '). Open it in XTactics instead.'; }
+})();
+</script>
+</body>
+</html>

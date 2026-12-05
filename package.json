@@ -1,0 +1,27 @@
+{
+  "name": "xtactics",
+  "version": "1.2.0",
+  "private": true,
+  "description": "XTactics - tactical map with shareable pins, routes, tracks and events (built from TakNav)",
+  "scripts": {
+    "sync": "cap sync android",
+    "vendor": "node tools/copy-vendor.js"
+  },
+  "dependencies": {
+    "@capacitor-community/contacts": "8.0.0",
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/geolocation": "^8.2.6",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/share": "^8.0.3",
+    "@capgo/background-geolocation": "^8.6.5",
+    "mgrs": "^2.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}

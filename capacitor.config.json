@@ -1,0 +1,14 @@
+{
+  "appId": "com.jordan.xtactics",
+  "appName": "XTactics",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#8fd14f"
+    }
+  }
+}
