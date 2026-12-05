@@ -145,12 +145,19 @@ async function cmpSensorStart() {
   };
   window.addEventListener('deviceorientationabsolute', Compass._absHandler, true);
   window.addEventListener('deviceorientation', Compass._relHandler, true);
+}
 
+/** iOS 13+ Safari requires requestPermission() to run synchronously inside a user tap handler. */
+function requestIosCompassPermission() {
   const D = window.DeviceOrientationEvent;
-  if (D && typeof D.requestPermission === 'function') {
+  if (D && typeof D.requestPermission === 'function' && !Compass._iosPermAsked) {
+    Compass._iosPermAsked = true;
     D.requestPermission().then(r => {
-      if (r !== 'granted') toast('Compass permission not granted - heading needs the sensor');
-    }).catch(() => {});
+      if (r !== 'granted') {
+        Compass._iosPermAsked = false;
+        toast('Allow Motion & Orientation access in Safari so the compass can rotate', 4500);
+      }
+    }).catch(() => { Compass._iosPermAsked = false; });
   }
 }
 
@@ -603,7 +610,10 @@ function openCompass() {
 function initCompass() {
   loadTarget();
   paintTargetMarker();
-  $('compass-btn').addEventListener('click', openCompass);
+  $('compass-btn').addEventListener('click', () => {
+    requestIosCompassPermission();
+    openCompass();
+  });
   $('cmp-lock').addEventListener('click', () => {
     Compass.locked = !Compass.locked;
     Compass.frozenHeading = Compass.locked ? Compass.heading : null;

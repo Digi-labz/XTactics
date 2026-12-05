@@ -2,8 +2,9 @@
 
 Tactical map app for Android with shareable pins, drawn routes/areas, accurate movement tracking, real-time elevation, native hardware compass navigation, and optional Google Drive group sync.
 
-## Download
-- **Latest APK (v1.2.2):** [`xtactics.apk`](https://github.com/Digi-labz/XTactics/releases/latest/download/xtactics.apk) (also available directly in this repo root)
+## Download & Install
+- **Android (v1.2.2):** Download [`xtactics.apk`](https://github.com/Digi-labz/XTactics/releases/latest/download/xtactics.apk) (or grab `xtactics.apk` from this repo root) and tap to install.
+- **iPhone / iPad (PWA Web App):** Open **[https://digi-labz.github.io/XTactics/](https://digi-labz.github.io/XTactics/)** in **Safari** → tap the **Share** button → tap **Add to Home Screen**. It installs full-screen with the XTactics icon and syncs with Android friends in the same Google Drive groups!
 
 ## Features
 - **GPS Tracking over Satellite, Wi-Fi & Mobile Data:** Works outdoors and indoors with automatic network fallback and background recording.
