@@ -9,4 +9,8 @@ versions/
 _shots/
 _asset_previews/
 appstudio.json
+SETUP_GOOGLE.md
+resources/
+tools/
+web-link/
 *.log
