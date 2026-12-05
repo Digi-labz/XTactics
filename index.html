@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XTactics</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- left tool rail (the old top bar is gone: the map runs full-bleed) -->
+<nav id="rail">
+  <div id="rail-count" title="Pins on the map"><span id="count">0</span><span id="mode-badge" class="hidden"></span></div>
+  <button id="gps-btn" class="tog" title="Track my GPS position"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span class="bl">GPS</span></button>
+  <button id="draw-btn" class="tog" title="Draw a line / route point to point"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="M14.5 5.5l4 4"/></svg><span class="bl">Draw</span></button>
+  <button id="pen-btn" class="tog" title="Pen: draw freehand with your finger"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 18.5c2.5-.5 3.5-4 5-4s1.5 3 3.5 3 2.5-4 4-6 2.5-2 6.5-3"/><circle cx="3.6" cy="18.4" r="1.2" fill="currentColor" stroke="none"/></svg><span class="bl">Pen</span></button>
+  <button id="share-btn" class="xt-share" title="Share pins, routes, tracks or your location"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg><span class="bl">Share</span></button>
+  <button id="layers-btn" title="Layers: shared users, global pins, filter"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="bl">Layers</span></button>
+  <button id="events-btn" title="Events"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="bl">Events</span></button>
+  <button id="compass-btn" title="Compass"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="bl">Compass</span></button>
+  <button id="grid-btn" title="Go to / navigate to a grid"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="bl">Grid</span></button>
+  <div id="rail-zoom" title="Zoom in / out"></div>
+  <button id="menu-btn" title="Menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</nav>
+
+<nav id="menu" class="hidden">
+  <button id="labels-btn" class="mi tog on"><span>Town / road labels</span></button>
+  <button id="route-btn" class="mi tog"><span>Route line through my pins</span></button>
+  <button id="tracks-btn" class="mi tog on"><span>Track lines (recorded GPS paths)</span></button>
+  <button id="filter-btn" class="mi"><span class="bl">Show: All</span></button>
+  <div class="mi-sep"></div>
+  <button id="paste-btn" class="mi"><span>Paste link / code</span></button>
+  <button id="group-btn" class="mi"><span>Group &amp; Google sync</span></button>
+  <button id="alerts-btn" class="mi"><span>Alert list <span id="al-count"></span></span></button>
+  <button id="export-btn" class="mi"><span>Export map file (with photos)</span></button>
+  <button id="import-btn" class="mi"><span>Import map file</span></button>
+  <div class="mi-sep"></div>
+  <button id="user-btn" class="mi"><span>Profile: <span class="bl">Profile</span></span></button>
+  <button id="settings-btn" class="mi"><span>Settings &amp; sync</span></button>
+  <button id="clear-btn" class="mi danger"><span>Clear my pins</span></button>
+  <div id="ver" class="mi-ver"></div>
+</nav>
+
+<div id="map"></div>
+<div id="elev-hud" class="hidden" title="Real-time elevation (tap to refresh)">&#9650; ELEV &mdash;</div>
+<div id="hint">Tap the map to drop a pin</div>
+<div id="route-info" class="hidden"></div>
+
+<!-- GPS status pill (shown while tracking or when a track exists) -->
+<div id="gps-info" class="hidden">
+  <span id="gps-text">GPS</span>
+  <span id="gps-elev" class="hidden"></span>
+  <button id="gps-center" title="Center on my position">&#9678; Center</button>
+  <button id="gps-clear" title="Delete my recorded tracks">Clear</button>
+</div>
+
+<!-- drawing bar (shown while drawing a line) -->
+<div id="draw-bar" class="hidden">
+  <span id="draw-text">Tap the map to add points</span>
+  <button id="draw-undo" title="Remove the last point">Undo</button>
+  <button id="draw-close" title="Close the shape">Close</button>
+  <button id="draw-done" class="ok">Done</button>
+  <button id="draw-cancel">Cancel</button>
+</div>
+<!-- freehand pen surface (transparent sheet over the map, only while the pen is on) -->
+<div id="pen-surface" class="hidden"></div>
+<!-- freehand pen bar (shown while the pen tool is active) -->
+<div id="pen-bar" class="hidden">
+  <span id="pen-text">PEN</span>
+  <button id="pen-undo" title="Delete the line you just drew">Undo</button>
+  <button id="pen-cancel" class="ok">Done</button>
+</div>
+
+<input type="file" id="photo-input" accept="image/*" multiple hidden>
+<input type="file" id="import-input" accept=".json,application/json,text/plain" hidden>
+<div id="lightbox" class="hidden"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+
+<div id="modal-back" class="hidden"></div>
+
+<!-- profile (first launch + Menu > Profile) -->
+<div id="profile-modal" class="xt-modal hidden">
+  <div class="am-head">OPERATOR PROFILE</div>
+  <div class="xt-first">Welcome to XTactics. Make a profile for this phone. It stays on this phone only and is never put in the app, so anyone you send XTactics to makes their own.</div>
+  <label class="xt-field"><span>Username</span><input id="pf-name" maxlength="24" placeholder="e.g. Jordan" autocomplete="off"></label>
+  <label class="xt-field"><span>Callsign (optional)</span><input id="pf-call" maxlength="16" placeholder="e.g. VIPER" autocomplete="off"></label>
+  <div class="am-sub">Pin color</div>
+  <div id="pf-colors" class="xt-swatches"></div>
+  <label class="xt-check"><input type="checkbox" id="pf-tags"><span class="xt-check-txt">Show owner + date tags on the map</span></label>
+  <button id="pf-save" class="xt-primary">Save profile</button>
+  <div id="pf-id" class="am-note mono"></div>
+</div>
+
+<!-- layers -->
+<div id="layers-modal" class="xt-modal hidden">
+  <div class="am-head">MAP LAYERS <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="ly-body"></div>
+</div>
+
+<!-- share -->
+<div id="share-modal" class="xt-modal hidden">
+  <div class="am-head">SHARE <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="sh-what"></div>
+  <div id="sh-size" class="am-note mono"></div>
+  <div class="imp-actions">
+    <button id="sh-send" class="xt-primary">Send&hellip;</button>
+    <button id="sh-qrbtn">QR code</button>
+    <button id="sh-copy">Copy</button>
+  </div>
+  <div id="sh-qr"></div>
+  <div id="sh-mode" class="am-note"></div>
+  <div class="am-note">Photos aren't put in links (too big) - use Menu &gt; Export map file for those.</div>
+</div>
+
+<!-- import preview (links, paste, files) -->
+<div id="imp-modal" class="xt-modal hidden">
+  <div class="am-head">INCOMING</div>
+  <div id="imp-file"></div>
+  <div id="imp-summary"></div>
+  <div id="imp-owners" class="imp-sub"></div>
+  <div id="imp-names"></div>
+  <div class="imp-note">Shared items go on your map under the sender's name. Hide or remove them any time in Layers. Nothing of yours is changed.</div>
+  <div class="imp-actions">
+    <button id="imp-apply" class="xt-primary">Add to my map</button>
+    <button id="imp-cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- paste a link / code -->
+<div id="paste-modal" class="xt-modal hidden">
+  <div class="am-head">PASTE LINK <button class="xt-x" data-close>&#10005;</button></div>
+  <div class="am-note">Paste the whole message or link a friend sent you (it contains XT1...).</div>
+  <textarea id="paste-text" rows="5" placeholder="Paste here"></textarea>
+  <div class="imp-actions">
+    <button id="paste-go" class="xt-primary">Import</button>
+    <button id="paste-clip">From clipboard</button>
+  </div>
+</div>
+
+<!-- event editor -->
+<div id="ev-modal" class="xt-modal hidden">
+  <div class="am-head"><span id="ev-head">EVENT</span> <button class="xt-x" data-close>&#10005;</button></div>
+  <label class="xt-field"><span>Title</span><input id="ev-title" maxlength="60" placeholder="e.g. Rally point"></label>
+  <label class="xt-field"><span>Details</span><textarea id="ev-details" rows="3" maxlength="400" placeholder="What, who, what to bring..."></textarea></label>
+  <label class="xt-field"><span>When</span><input id="ev-at" type="datetime-local"></label>
+  <div id="ev-quick" class="xt-quick">
+    <button data-q="15">+15m</button><button data-q="30">+30m</button><button data-q="60">+1h</button><button data-q="180">+3h</button><button data-q="tomorrow">+1 day</button>
+  </div>
+  <div class="am-sub">Reminders on this phone</div>
+  <div id="ev-remind"></div>
+  <div class="imp-actions">
+    <button id="ev-save" class="xt-primary">Save</button>
+    <button id="ev-remove" class="danger">Remove event</button>
+  </div>
+</div>
+
+<!-- respond to an event -->
+<div id="resp-modal" class="xt-modal hidden">
+  <div class="am-head">RESPOND <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="rs-title" class="am-cur"></div>
+  <div id="rs-opts" class="xt-seg big">
+    <button data-s="going">Going</button><button data-s="omw">On my way</button><button data-s="cant">Can't</button>
+  </div>
+  <input id="rs-note" class="xt-input" maxlength="140" placeholder="Short note (optional)">
+  <button id="rs-send" class="xt-primary">Save response</button>
+</div>
+
+<!-- alert list -->
+<div id="alist-modal" class="xt-modal hidden">
+  <div class="am-head">ALERT LIST <button class="xt-x" data-close>&#10005;</button></div>
+  <div class="am-note">People the ALERT button texts about your events. Saved on this phone only.</div>
+  <div id="al-list"></div>
+  <button id="al-pick" class="xt-primary">+ Add from contacts</button>
+  <div id="al-perm" class="hidden">
+    <div class="am-note">Contacts permission is off for XTactics. Turn it on in Android settings (Permissions → Contacts), or type a number below.</div>
+    <button type="button" id="al-settings" class="xt-primary">Open app settings</button>
+  </div>
+  <div class="am-sub">Or type it</div>
+  <div class="am-joinrow"><input id="al-name" placeholder="Name" maxlength="40"><input id="al-phone" type="tel" placeholder="Phone number" maxlength="20"></div>
+  <div class="imp-actions"><button id="al-add">Add</button><button id="al-done">Done</button></div>
+</div>
+
+<!-- send an alert -->
+<div id="alert-modal" class="xt-modal hidden">
+  <div class="am-head">SEND ALERT <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="as-title" class="am-cur"></div>
+  <div class="am-sub">Text these people <button id="as-edit" class="xt-mini">Edit list</button></div>
+  <div id="as-to"></div>
+  <textarea id="as-msg" rows="7"></textarea>
+  <div class="am-note">Opens your messages app with everyone and this message filled in. You press send - XTactics never texts by itself. The Map link works for people without the app.</div>
+  <div class="imp-actions">
+    <button id="as-send" class="xt-danger-btn">Open SMS app</button>
+    <button id="as-share">Other app&hellip;</button>
+  </div>
+</div>
+
+<!-- events list -->
+<div id="events-modal" class="xt-modal hidden">
+  <div class="am-head">EVENTS <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="evl-list"></div>
+</div>
+
+<!-- settings -->
+<div id="settings-modal" class="xt-modal hidden">
+  <div class="am-head">SETTINGS <button class="xt-x" data-close>&#10005;</button></div>
+  <div class="am-sub">Sharing &amp; Sync mode</div>
+  <label class="xt-check"><input type="radio" name="st-mode" id="st-mode-links"><span class="xt-check-txt">Links only (default, no server)</span></label>
+  <label class="xt-check"><input type="radio" name="st-mode" id="st-mode-gd"><span class="xt-check-txt">Google Drive sync (upload / download / group)</span></label>
+  <div id="st-gd-box" class="hidden">
+    <label class="xt-field"><span>Google Drive Sync URL (Apps Script Web App)</span><input id="st-gd-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off"></label>
+    <label class="xt-check"><input type="checkbox" id="st-gd-auto"><span class="xt-check-txt">Auto-sync map data (off by default &mdash; use Upload / Download buttons)</span></label>
+    <label class="xt-check"><input type="checkbox" id="st-gd-loc"><span class="xt-check-txt">Auto-share my GPS location (~10 min, off by default)</span></label>
+    <div id="st-gd-status" class="am-note mono">Off</div>
+    <div class="am-note">Uses your own free Google Drive folder (XTactics Sync) with separate passcode-protected groups. Nothing uploads or shares your location until you click Upload / Send location or turn on the toggles above.</div>
+  </div>
+  <div class="am-sub">Link page (optional)</div>
+  <label class="xt-field"><span>https page that opens XTactics links</span><input id="st-link" placeholder="leave empty to use xtactics:// links" autocomplete="off" autocapitalize="off"></label>
+  <div class="am-sub">SMS</div>
+  <label class="xt-field"><span>Separator between numbers</span><select id="st-sms"><option value=",">, (most phones)</option><option value=";">; (some Samsung)</option></select></label>
+  <button id="st-save" class="xt-primary">Save</button>
+  <div class="am-note">Your profile, pins and alert list are stored on this phone only until you sync or share.</div>
+</div>
+
+<!-- group & google drive sync -->
+<div id="group-modal" class="xt-modal hidden">
+  <div class="am-head">GROUP &amp; GOOGLE SYNC <span id="grp-busy" class="grp-busy hidden">WORKING&hellip;</span> <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="grp-body"></div>
+</div>
+
+<!-- compass -->
+<div id="compass-modal" class="xt-modal xt-wide hidden">
+  <div class="am-head">COMPASS <button class="xt-x" data-close>&#10005;</button></div>
+  <div id="cmp-head" class="cmp-head">T &mdash;</div>
+  <div id="cmp-steer" class="cmp-steer hidden"></div>
+  <div id="cmp-cal" class="am-note cmp-cal hidden">&#9888; Low compass accuracy &mdash; wave phone in a figure-8 to calibrate</div>
+  <div id="cmp-dial-wrap">
+    <canvas id="cmp-dial" width="340" height="340"></canvas>
+    <div id="cmp-lock" class="cmp-lock" title="Hold heading (tap)">&#128275;</div>
+  </div>
+  <div class="cmp-grid">
+    <div class="cmp-card"><div class="cmp-lbl">CURRENT GRID</div><div id="cmp-grid" class="cmp-big">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">REAL-TIME ELEVATION</div><div id="cmp-alt" class="cmp-val">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">CURRENT SPEED</div><div id="cmp-spd" class="cmp-val">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">CURRENT TIME</div><div id="cmp-time" class="cmp-val">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">DISTANCE TO</div><div id="cmp-dist" class="cmp-val">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">BEARING TO</div><div id="cmp-brg" class="cmp-val">&mdash;</div></div>
+    <div class="cmp-card"><div class="cmp-lbl">TIME TO</div><div id="cmp-eta" class="cmp-val">&mdash;</div></div>
+  </div>
+  <div class="cmp-row cmp-find-row">
+    <button id="cmp-find-friend" class="xt-mini xt-accent-mini">Find friend</button>
+    <button id="cmp-find-pin" class="xt-mini">Find pin</button>
+    <button id="cmp-set-target" class="xt-mini">Tap map</button>
+    <button id="cmp-coords-btn" class="xt-mini">Coords</button>
+    <button id="cmp-clear-target" class="xt-mini danger hidden">Clear</button>
+  </div>
+  <div id="cmp-pick-list" class="cmp-pick-list hidden"></div>
+  <div class="cmp-row">
+    <span id="cmp-target-name" class="am-note mono"></span>
+  </div>
+  <div class="cmp-row">
+    <span class="am-note">Point the gold arrow straight up at the green tick and walk toward your target. Tap the lock to freeze the dial.</span>
+  </div>
+</div>
+
+<!-- go to grid -->
+<div id="grid-modal" class="xt-modal hidden">
+  <div class="am-head">GO TO GRID <button class="xt-x" data-close>&#10005;</button></div>
+  <div class="xt-seg big" id="gg-mode">
+    <button data-m="deg">DEGREES</button>
+    <button data-m="mgrs">MGRS</button>
+    <button data-m="utm">UTM</button>
+    <button data-m="dms">LAT / LON</button>
+  </div>
+
+  <!-- degrees (decimal) -->
+  <div id="gg-deg" class="gg-pane">
+    <label class="xt-field"><span>Latitude</span><input id="gg-deg-lat" type="text" inputmode="decimal" placeholder="38.627000" autocomplete="off"></label>
+    <label class="xt-field"><span>Longitude</span><input id="gg-deg-lng" type="text" inputmode="decimal" placeholder="-90.190000" autocomplete="off"></label>
+  </div>
+
+  <!-- MGRS -->
+  <div id="gg-mgrs" class="gg-pane hidden">
+    <label class="xt-field"><span>MGRS grid</span><input id="gg-mgrs-in" type="text" autocapitalize="characters" placeholder="15S NC 44617 91300" autocomplete="off"></label>
+    <div class="am-note">Zone + 100km letters + equal digits, e.g. 15SNC4461791300 or 16T FL 2498 2386.</div>
+  </div>
+
+  <!-- UTM -->
+  <div id="gg-utm" class="gg-pane hidden">
+    <div class="gg-row3">
+      <label class="xt-field"><span>Zone</span><input id="gg-utm-zone" type="text" inputmode="numeric" placeholder="15" autocomplete="off"></label>
+      <label class="xt-field"><span>Band</span><input id="gg-utm-band" type="text" autocapitalize="characters" maxlength="1" placeholder="S" autocomplete="off"></label>
+      <label class="xt-field"><span>N / S</span><select id="gg-utm-hemi"><option value="N">N</option><option value="S">S</option></select></label>
+    </div>
+    <label class="xt-field"><span>Easting (m)</span><input id="gg-utm-e" type="text" inputmode="numeric" placeholder="44617" autocomplete="off"></label>
+    <label class="xt-field"><span>Northing (m)</span><input id="gg-utm-n" type="text" inputmode="numeric" placeholder="4275913" autocomplete="off"></label>
+  </div>
+
+  <!-- DMS -->
+  <div id="gg-dms" class="gg-pane hidden">
+    <div class="am-sub">Latitude</div>
+    <div class="gg-row3">
+      <label class="xt-field"><span>&deg;</span><input id="gg-lat-d" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="xt-field"><span>&prime;</span><input id="gg-lat-m" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="xt-field"><span>&Prime;</span><input id="gg-lat-s" type="text" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div class="xt-seg" id="gg-lat-hemi"><button data-h="N" class="on">NORTH</button><button data-h="S">SOUTH</button></div>
+    <div class="am-sub">Longitude</div>
+    <div class="gg-row3">
+      <label class="xt-field"><span>&deg;</span><input id="gg-lng-d" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="xt-field"><span>&prime;</span><input id="gg-lng-m" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label class="xt-field"><span>&Prime;</span><input id="gg-lng-s" type="text" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div class="xt-seg" id="gg-lng-hemi"><button data-h="E" class="on">EAST</button><button data-h="W">WEST</button></div>
+  </div>
+
+  <div id="gg-preview" class="am-note mono"></div>
+  <button id="gg-go" class="xt-primary">GO TO GRID</button>
+  <button id="gg-navigate" class="gg-navbtn">NAVIGATE TO COORDINATES</button>
+  <div class="am-note">GO moves the map there and drops a target marker. NAVIGATE shows distance, bearing and ETA in the compass until you clear it. My Position fills in your current GPS fix.</div>
+  <div class="cmp-row"><button id="gg-me" class="xt-mini">My position</button></div>
+</div>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/mgrs.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/grid.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/profile.js"></script>
+<script src="js/map/icons.js"></script>
+<script src="js/ui/widgets.js"></script>
+<script src="js/map/map.js"></script>
+<script src="js/features/layers.js"></script>
+<script src="js/features/pins.js"></script>
+<script src="js/features/route.js"></script>
+<script src="js/features/gps.js"></script>
+<script src="js/features/compass.js"></script>
+<script src="js/features/gotagrid.js"></script>
+<script src="js/features/lines.js"></script>
+<script src="js/features/pen.js"></script>
+<script src="js/features/events.js"></script>
+<script src="js/features/share.js"></script>
+<script src="js/features/filetransfer.js"></script>
+<script src="js/features/sync-google.js"></script>
+<script src="js/features/group.js"></script>
+<script src="js/features/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
